@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Calculadora de Frete</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        .logo-area {
+            min-height: 80px;
+            background: #f8fafc;
+            border: 2px dashed #e2e8f0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+        .form-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Sistema de Calculadora de Frete</h1>
+            <p class="text-lg text-gray-600 mb-2">Soluções Logísticas Inteligentes</p>
+            <p class="text-sm text-gray-500" id="current-date"></p>
+        </div>
+
+        <!-- Logo Area -->
+        <div class="logo-area">
+            <img id="company-logo" src="" alt="Logo" class="max-h-16 hidden">
+        </div>
+
+        <!-- Cards Selection -->
+        <div id="cards-section" class="grid md:grid-cols-3 gap-6 mb-8">
+            <!-- LCL Card -->
+            <div class="card-hover bg-white rounded-lg p-6 shadow-md cursor-pointer border-l-4 border-blue-500" onclick="showForm('lcl')">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-ship text-blue-500 text-2xl mr-3"></i>
+                    <h3 class="text-xl font-semibold text-gray-800">LCL</h3>
+                </div>
+                <p class="text-gray-600">Carga Fracionada</p>
+            </div>
+
+            <!-- Aéreo India Card -->
+            <div class="card-hover bg-white rounded-lg p-6 shadow-md cursor-pointer border-l-4 border-green-500" onclick="showForm('aereo-india')">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-plane text-green-500 text-2xl mr-3"></i>
+                    <h3 class="text-xl font-semibold text-gray-800">Aéreo - Índia</h3>
+                </div>
+                <p class="text-gray-600">Transporte Aéreo</p>
+            </div>
+
+            <!-- Aéreo Outras Rotas Card -->
+            <div class="card-hover bg-white rounded-lg p-6 shadow-md cursor-pointer border-l-4 border-teal-500" onclick="showForm('aereo-outras')">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-globe text-teal-500 text-2xl mr-3"></i>
+                    <h3 class="text-xl font-semibold text-gray-800">Aéreo - Outras Rotas</h3>
+                </div>
+                <p class="text-gray-600">Transporte Aéreo Mundial</p>
+            </div>
+        </div>
+
+        <!-- LCL Form -->
+        <div id="lcl-form" class="form-hidden bg-white rounded-lg p-6 shadow-md">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-ship text-blue-500 mr-3"></i>
+                    Calculadora LCL
+                </h2>
+                <button onclick="showCards()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-arrow-left mr-2"></i>Voltar
+                </button>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Porto de Origem:</label>
+                    <select id="lcl-origem" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Selecione o porto</option>
+                        <option value="santos">Santos - SP</option>
+                        <option value="paranagua">Paranaguá - PR</option>
+                        <option value="rio-grande">Rio Grande - RS</option>
+                        <option value="itajai">Itajaí - SC</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Porto de Destino:</label>
+                    <select id="lcl-destino" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Selecione o porto</option>
+                        <option value="miami">Miami - EUA</option>
+                        <option value="hamburgo">Hamburgo - ALE</option>
+                        <option value="rotterdam">Rotterdam - HOL</option>
+                        <option value="valencia">Valencia - ESP</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Peso Total (kg):</label>
+                    <input type="number" id="lcl-peso" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Digite o peso">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Volume Total (m³):</label>
+                    <input type="number" id="lcl-volume" step="0.01" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Digite o volume">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Quantidade de Itens:</label>
+                    <select id="lcl-quantidade" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="1">1 item</option>
+                        <option value="2">2 itens</option>
+                        <option value="3">3 itens</option>
+                        <option value="4">4 itens</option>
+                        <option value="5">5+ itens</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="mt-6 text-center">
+                <button onclick="calculateLCL()" class="btn-primary px-8 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-calculator mr-2"></i>Calcular Frete LCL
+                </button>
+            </div>
+        </div>
+
+        <!-- Aéreo India Form -->
+        <div id="aereo-india-form" class="form-hidden bg-white rounded-lg p-6 shadow-md">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-plane text-green-500 mr-3"></i>
+                    Calculadora Aéreo - Índia
+                </h2>
+                <button onclick="showCards()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-arrow-left mr-2"></i>Voltar
+                </button>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Aeroporto de Origem:</label>
+                    <select id="india-origem" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        <option value="">Selecione o aeroporto</option>
+                        <option value="gru">GRU - Guarulhos</option>
+                        <option value="gig">GIG - Galeão</option>
+                        <option value="bsb">BSB - Brasília</option>
+                        <option value="cgh">CGH - Congonhas</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Aeroporto de Destino (Índia):</label>
+                    <select id="india-destino" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        <option value="">Selecione o aeroporto</option>
+                        <option value="del">DEL - Nova Delhi</option>
+                        <option value="bom">BOM - Mumbai</option>
+                        <option value="blr">BLR - Bangalore</option>
+                        <option value="mad">MAA - Chennai</option>
+                        <option value="hyd">HYD - Hyderabad</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Peso Total (kg):</label>
+                    <input type="number" id="india-peso" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" placeholder="Digite o peso">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Volume Total (m³):</label>
+                    <input type="number" id="india-volume" step="0.01" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" placeholder="Digite o volume">
+                </div>
+            </div>
+            
+            <div class="mt-6 text-center">
+                <button onclick="calculateIndia()" class="btn-primary px-8 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-calculator mr-2"></i>Calcular Frete Aéreo
+                </button>
+            </div>
+        </div>
+
+        <!-- Aéreo Outras Form -->
+        <div id="aereo-outras-form" class="form-hidden bg-white rounded-lg p-6 shadow-md">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-globe text-teal-500 mr-3"></i>
+                    Calculadora Aéreo - Outras Rotas
+                </h2>
+                <button onclick="showCards()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-arrow-left mr-2"></i>Voltar
+                </button>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Aeroporto de Origem:</label>
+                    <select id="outras-origem" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                        <option value="">Selecione o aeroporto</option>
+                        <option value="gru">GRU - Guarulhos</option>
+                        <option value="gig">GIG - Galeão</option>
+                        <option value="bsb">BSB - Brasília</option>
+                        <option value="cgh">CGH - Congonhas</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Aeroporto de Destino:</label>
+                    <select id="outras-destino" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                        <option value="">Selecione o aeroporto</option>
+                        <option value="mia">MIA - Miami</option>
+                        <option value="lax">LAX - Los Angeles</option>
+                        <option value="jfk">JFK - Nova York</option>
+                        <option value="fra">FRA - Frankfurt</option>
+                        <option value="cdg">CDG - Paris</option>
+                        <option value="lhr">LHR - Londres</option>
+                        <option value="nrt">NRT - Tóquio</option>
+                        <option value="ice">ICN - Seul</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Peso Total (kg):</label>
+                    <input type="number" id="outras-peso" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent" placeholder="Digite o peso">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Volume Total (m³):</label>
+                    <input type="number" id="outras-volume" step="0.01" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent" placeholder="Digite o volume">
+                </div>
+            </div>
+            
+            <div class="mt-6 text-center">
+                <button onclick="calculateOutras()" class="btn-primary px-8 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-calculator mr-2"></i>Calcular Frete Aéreo
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" class="form-hidden bg-white rounded-lg p-6 shadow-md mt-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-chart-line text-blue-500 mr-3"></i>
+                Resultado do Cálculo
+            </h3>
+            <div id="results-content" class="space-y-3">
+                <!-- Results will be populated here -->
+            </div>
+            
+            <div class="mt-6 text-center">
+                <button onclick="downloadExcel()" class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-semibold">
+                    <i class="fas fa-download mr-2"></i>Baixar Relatório Excel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set current date
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('pt-BR', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        let currentCalculation = null;
+
+        function showForm(type) {
+            document.getElementById('cards-section').classList.add('form-hidden');
+            document.getElementById('results-section').classList.add('form-hidden');
+            
+            const forms = ['lcl-form', 'aereo-india-form', 'aereo-outras-form'];
+            forms.forEach(form => document.getElementById(form).classList.add('form-hidden'));
+            
+            document.getElementById(type + '-form').classList.remove('form-hidden');
+        }
+
+        function showCards() {
+            const forms = ['lcl-form', 'aereo-india-form', 'aereo-outras-form'];
+            forms.forEach(form => document.getElementById(form).classList.add('form-hidden'));
+            
+            document.getElementById('cards-section').classList.remove('form-hidden');
+            document.getElementById('results-section').classList.add('form-hidden');
+        }
+
+        function calculateLCL() {
+            const origem = document.getElementById('lcl-origem').value;
+            const destino = document.getElementById('lcl-destino').value;
+            const peso = parseFloat(document.getElementById('lcl-peso').value);
+            const volume = parseFloat(document.getElementById('lcl-volume').value);
+            const quantidade = parseInt(document.getElementById('lcl-quantidade').value);
+
+            if (!origem || !destino || !peso || !volume) {
+                alert('Por favor, preencha todos os campos obrigatórios.');
+                return;
+            }
+
+            const taxaBase = 850;
+            const taxaPorVolume = volume * 320;
+            const taxaPorPeso = peso * 2.5;
+            const taxaManipulacao = quantidade * 45;
+            const custoTotal = taxaBase + taxaPorVolume + taxaPorPeso + taxaManipulacao;
+            const prazo = '15-20 dias úteis';
+
+            currentCalculation = {
+                tipo: 'LCL',
+                origem: origem,
+                destino: destino,
+                peso: peso,
+                volume: volume,
+                quantidade: quantidade,
+                taxaBase: taxaBase,
+                taxaPorVolume: taxaPorVolume,
+                taxaPorPeso: taxaPorPeso,
+                taxaManipulacao: taxaManipulacao,
+                custoTotal: custoTotal,
+                prazo: prazo
+            };
+
+            showResults();
+        }
+
+        function calculateIndia() {
+            const origem = document.getElementById('india-origem').value;
+            const destino = document.getElementById('india-destino').value;
+            const peso = parseFloat(document.getElementById('india-peso').value);
+            const volume = parseFloat(document.getElementById('india-volume').value);
+
+            if (!origem || !destino || !peso || !volume) {
+                alert('Por favor, preencha todos os campos obrigatórios.');
+                return;
+            }
+
+            const taxaBase = 1250;
+            const pesoVolumetrico = volume * 167;
+            const pesoTaxavel = Math.max(peso, pesoVolumetrico);
+            const taxaPorKg = pesoTaxavel * 12.5;
+            const taxaSecuranca = 85;
+            const custoTotal = taxaBase + taxaPorKg + taxaSecuranca;
+            const prazo = '7-10 dias úteis';
+
+            currentCalculation = {
+                tipo: 'Aéreo - Índia',
+                origem: origem,
+                destino: destino,
+                peso: peso,
+                volume: volume,
+                pesoVolumetrico: pesoVolumetrico,
+                pesoTaxavel: pesoTaxavel,
+                taxaBase: taxaBase,
+                taxaPorKg: taxaPorKg,
+                taxaSecuranca: taxaSecuranca,
+                custoTotal: custoTotal,
+                prazo: prazo
+            };
+
+            showResults();
+        }
+
+        function calculateOutras() {
+            const origem = document.getElementById('outras-origem').value;
+            const destino = document.getElementById('outras-destino').value;
+            const peso = parseFloat(document.getElementById('outras-peso').value);
+            const volume = parseFloat(document.getElementById('outras-volume').value);
+
+            if (!origem || !destino || !peso || !volume) {
+                alert('Por favor, preencha todos os campos obrigatórios.');
+                return;
+            }
+
+            const taxaBase = 950;
+            const pesoVolumetrico = volume * 167;
+            const pesoTaxavel = Math.max(peso, pesoVolumetrico);
+            const taxaPorKg = pesoTaxavel * 8.75;
+            const taxaSecuranca = 65;
+            const custoTotal = taxaBase + taxaPorKg + taxaSecuranca;
+            const prazo = '5-8 dias úteis';
+
+            currentCalculation = {
+                tipo: 'Aéreo - Outras Rotas',
+                origem: origem,
+                destino: destino,
+                peso: peso,
+                volume: volume,
+                pesoVolumetrico: pesoVolumetrico,
+                pesoTaxavel: pesoTaxavel,
+                taxaBase: taxaBase,
+                taxaPorKg: taxaPorKg,
+                taxaSecuranca: taxaSecuranca,
+                custoTotal: custoTotal,
+                prazo: prazo
+            };
+
+            showResults();
+        }
+
+        function showResults() {
+            const resultsContent = document.getElementById('results-content');
+            let html = `
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <p><strong>Tipo:</strong> ${currentCalculation.tipo}</p>
+                    <p><strong>Origem:</strong> ${currentCalculation.origem}</p>
+                    <p><strong>Destino:</strong> ${currentCalculation.destino}</p>
+                    <p><strong>Peso Total:</strong> ${currentCalculation.peso} kg</p>
+                    <p><strong>Volume Total:</strong> ${currentCalculation.volume} m³</p>
+            `;
+
+            if (currentCalculation.tipo === 'LCL') {
+                html += `
+                    <p><strong>Quantidade:</strong> ${currentCalculation.quantidade} itens</p>
+                    <hr class="my-3">
+                    <p><strong>Taxa Base:</strong> R$ ${currentCalculation.taxaBase.toFixed(2)}</p>
+                    <p><strong>Custo por Volume:</strong> R$ ${currentCalculation.taxaPorVolume.toFixed(2)}</p>
+                    <p><strong>Custo por Peso:</strong> R$ ${currentCalculation.taxaPorPeso.toFixed(2)}</p>
+                    <p><strong>Taxa Manipulação:</strong> R$ ${currentCalculation.taxaManipulacao.toFixed(2)}</p>
+                `;
+            } else {
+                html += `
+                    <p><strong>Peso Volumétrico:</strong> ${currentCalculation.pesoVolumetrico.toFixed(2)} kg</p>
+                    <p><strong>Peso Taxável:</strong> ${currentCalculation.pesoTaxavel.toFixed(2)} kg</p>
+                    <hr class="my-3">
+                    <p><strong>Taxa Base:</strong> R$ ${currentCalculation.taxaBase.toFixed(2)}</p>
+                    <p><strong>Custo por Kg:</strong> R$ ${currentCalculation.taxaPorKg.toFixed(2)}</p>
+                    <p><strong>Taxa Segurança:</strong> R$ ${currentCalculation.taxaSecuranca.toFixed(2)}</p>
+                `;
+            }
+
+            html += `
+                    <hr class="my-3">
+                    <p class="text-xl font-bold text-green-600"><strong>CUSTO TOTAL: R$ ${currentCalculation.custoTotal.toFixed(2)}</strong></p>
+                    <p><strong>Prazo de Entrega:</strong> ${currentCalculation.prazo}</p>
+                </div>
+            `;
+
+            resultsContent.innerHTML = html;
+            document.getElementById('results-section').classList.remove('form-hidden');
+        }
+
+        function downloadExcel() {
+            if (!currentCalculation) {
+                alert('Nenhum cálculo disponível para download.');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            
+            const wsData = [
+                ['RELATÓRIO DE CÁLCULO DE FRETE'],
+                [''],
+                ['Data/Hora:', new Date().toLocaleString('pt-BR')],
+                [''],
+                ['DADOS BÁSICOS'],
+                ['Tipo de Serviço:', currentCalculation.tipo],
+                ['Origem:', currentCalculation.origem],
+                ['Destino:', currentCalculation.destino],
+                ['Peso Total (kg):', currentCalculation.peso],
+                ['Volume Total (m³):', currentCalculation.volume]
+            ];
+
+            if (currentCalculation.tipo === 'LCL') {
+                wsData.push(
+                    ['Quantidade de Itens:', currentCalculation.quantidade],
+                    [''],
+                    ['BREAKDOWN DE CUSTOS'],
+                    ['Taxa Base:', `R$ ${currentCalculation.taxaBase.toFixed(2)}`],
+                    ['Custo por Volume:', `R$ ${currentCalculation.taxaPorVolume.toFixed(2)}`],
+                    ['Custo por Peso:', `R$ ${currentCalculation.taxaPorPeso.toFixed(2)}`],
+                    ['Taxa Manipulação:', `R$ ${currentCalculation.taxaManipulacao.toFixed(2)}`]
+                );
+            } else {
+                wsData.push(
+                    ['Peso Volumétrico (kg):', currentCalculation.pesoVolumetrico.toFixed(2)],
+                    ['Peso Taxável (kg):', currentCalculation.pesoTaxavel.toFixed(2)],
+                    [''],
+                    ['BREAKDOWN DE CUSTOS'],
+                    ['Taxa Base:', `R$ ${currentCalculation.taxaBase.toFixed(2)}`],
+                    ['Custo por Kg:', `R$ ${currentCalculation.taxaPorKg.toFixed(2)}`],
+                    ['Taxa Segurança:', `R$ ${currentCalculation.taxaSecuranca.toFixed(2)}`]
+                );
+            }
+
+            wsData.push(
+                [''],
+                ['RESULTADO FINAL'],
+                ['CUSTO TOTAL:', `R$ ${currentCalculation.custoTotal.toFixed(2)}`],
+                ['Prazo de Entrega:', currentCalculation.prazo]
+            );
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, 'Relatório Frete');
+
+            const fileName = `Relatorio_Frete_${currentCalculation.tipo.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        // Check for logo file
+        const logoImg = document.getElementById('company-logo');
+        logoImg.onerror = function() {
+            this.style.display = 'none';
+        };
+        logoImg.onload = function() {
+            this.classList.remove('hidden');
+        };
+        logoImg.src = 'assets/logo.png';
+    </script>
+</body>
+</html>
